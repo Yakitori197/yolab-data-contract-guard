@@ -1,0 +1,4 @@
+order_id,sku,quantity,unit_price,ordered_at,status,is_gift,coupon
+ORD-000001,SKU-1001,2,19.99,2026-01-05,paid,false,SPRING
+ORD-000001,SKU-1002,0,5.50,2026-01-05,refunded,true,SPRING
+BAD-1,SKU-1001,5,19.99,2026-01-06,shipped,false,SUMMER

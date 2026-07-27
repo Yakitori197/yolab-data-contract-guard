@@ -1,0 +1,69 @@
+# GitHub Action
+
+回到 [文件中心](./README.md)。相關：[Findings 與報告](./findings-and-reports.md)、[疑難排解](./troubleshooting.md)。
+
+在 workflow 中比對資料檔與 contract，並以 annotation + Step Summary 呈現結果。
+Action 全程在 runner 內執行：**不上傳資料、不呼叫外部 API、不需要 GitHub Token**。
+
+## 用法 · Usage
+
+```yaml
+permissions:
+  contents: read
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: Yakitori197/yolab-data-contract-guard@v1
+        with:
+          paths: "data/**/*.csv"
+          contract: ".yolab/contracts.yml"
+          fail-on: "breaking"
+          report-format: "markdown"
+```
+
+完整範例見 [examples/github-workflow](../examples/github-workflow)。
+
+## Inputs
+
+| Input | 必填 | 預設 | 說明 |
+| --- | --- | --- | --- |
+| `paths` | 是 | — | 要檢查的資料檔 glob（可多個）。 |
+| `contract` | 是 | — | contract YAML 路徑。 |
+| `fail-on` | 否 | `breaking` | `breaking`\|`warning`\|`never`。 |
+| `max-rows` | 否 | （無上限覆寫） | 每檔掃描列數上限。 |
+| `max-file-size` | 否 | （預設 50MB） | 檔案大小上限（例如 `10mb`）。 |
+| `report-format` | 否 | `markdown` | 寫出的報告格式：`markdown`\|`json`\|`text`（無效值會直接失敗）。 |
+| `allow-empty` | 否 | `false` | 為 `true` 時，未比對到任何檔案視為通過；預設 `false` 會失敗。 |
+
+## Outputs
+
+| Output | 說明 |
+| --- | --- |
+| `status` | `pass` 或 `fail`。 |
+| `breaking-count` | breaking finding 數量。 |
+| `warning-count` | warning finding 數量。 |
+| `report-path` | 寫出的報告檔路徑（位於 runner，例如 `RUNNER_TEMP`）。 |
+
+## 行為 · Behavior
+
+- 依 `paths` glob 出資料檔，逐一比對到 contract 的 dataset（單一 dataset 時全部套用；多 dataset 時以名稱或 `path` basename 比對）。
+- 為每個 finding 產生 GitHub `error`／`warning`／`notice` annotation（檔名、欄名、訊息皆經逸出）。
+- 寫入 GitHub Step Summary（Markdown 表格）。
+- **不建立 PR comment、不要求 `contents: write`、不使用 GitHub Token。**
+- 有 breaking change（或違反 `fail-on`）時以 `core.setFailed` 讓步驟失敗。
+
+## 權限 · Permissions
+
+預設只需要：
+
+```yaml
+permissions:
+  contents: read
+```
+
+## Runtime
+
+Action 使用 GitHub 目前支援的 Node runtime（`node24`），
+可執行的 bundle 位於版本控制中的 `dist/index.cjs`（由 esbuild 打包；`.cjs` 副檔名確保以 CommonJS 執行）。

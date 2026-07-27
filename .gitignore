@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+
+# Build output (CLI). The Action bundle in dist/ IS committed on purpose.
+lib/
+coverage/
+*.tsbuildinfo
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Secrets — must never be committed
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.*
+
+# Temporary / scratch data
+tmp/
+*.tmp
+# Action report artifact (written to a temp dir at runtime; never belongs in the repo)
+yolab-data-contract-report.*

@@ -1,0 +1,44 @@
+version: 1
+datasets:
+  - name: orders
+    path: orders.csv
+    format: csv
+    allowAdditionalColumns: false
+    enforceColumnOrder: false
+    columns:
+      - name: order_id
+        type: string
+        required: true
+        nullable: false
+        unique: true
+        pattern: "ORD-[0-9]{6}"
+      - name: sku
+        type: string
+        required: true
+        nullable: false
+      - name: quantity
+        type: integer
+        required: true
+        nullable: false
+        min: 1
+      - name: unit_price
+        type: number
+        required: true
+        nullable: false
+        min: 0
+      - name: ordered_at
+        type: date
+        required: true
+        nullable: false
+      - name: status
+        type: string
+        required: true
+        allowedValues:
+          - pending
+          - paid
+          - shipped
+          - cancelled
+      - name: is_gift
+        type: boolean
+        required: false
+        nullable: true

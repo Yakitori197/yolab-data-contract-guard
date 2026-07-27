@@ -1,0 +1,84 @@
+{
+  "name": "yolab-data-contract-guard",
+  "version": "0.1.0",
+  "description": "Detect schema drift and breaking changes in CSV, JSON and NDJSON data files. Runs locally or in GitHub Actions — no data upload, no external calls, no token required.",
+  "type": "module",
+  "license": "MIT",
+  "author": "YoLab 軟體開發工作室 (YoLab Software Studio)",
+  "homepage": "https://github.com/Yakitori197/yolab-data-contract-guard#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Yakitori197/yolab-data-contract-guard.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Yakitori197/yolab-data-contract-guard/issues"
+  },
+  "keywords": [
+    "schema",
+    "schema-drift",
+    "data-contract",
+    "csv",
+    "json",
+    "ndjson",
+    "breaking-change",
+    "data-quality",
+    "cli",
+    "github-action",
+    "privacy-first",
+    "typescript"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "overrides": {
+    "undici": "^7",
+    "minimatch": "^10"
+  },
+  "bin": {
+    "yolab-data-contract": "lib/cli/index.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./lib/index.d.ts",
+      "import": "./lib/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "schemas",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "npm run build:lib && npm run build:action",
+    "build:lib": "tsc -p tsconfig.build.json",
+    "build:action": "node scripts/build-action.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "clean": "node -e \"require('node:fs').rmSync('lib',{recursive:true,force:true});require('node:fs').rmSync('dist',{recursive:true,force:true})\""
+  },
+  "dependencies": {
+    "ajv": "^8.17.1",
+    "papaparse": "^5.4.1",
+    "re2js": "2.8.6",
+    "yaml": "^2.6.1"
+  },
+  "devDependencies": {
+    "@actions/core": "^3.0.1",
+    "@actions/glob": "^0.7.0",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.10.1",
+    "@types/papaparse": "^5.3.15",
+    "@vitest/coverage-v8": "^4.1.10",
+    "esbuild": "^0.28.0",
+    "eslint": "^10.8.0",
+    "globals": "^15.12.0",
+    "typescript": "^5.6.3",
+    "typescript-eslint": "^8.65.0",
+    "vitest": "^4.1.10"
+  }
+}

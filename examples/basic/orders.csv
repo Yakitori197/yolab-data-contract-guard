@@ -1,0 +1,7 @@
+order_id,sku,quantity,unit_price,ordered_at,status,is_gift
+ORD-000001,SKU-1001,2,19.99,2026-01-05,paid,false
+ORD-000002,SKU-1002,1,5.50,2026-01-05,pending,true
+ORD-000003,SKU-1001,5,19.99,2026-01-06,shipped,false
+ORD-000004,SKU-1003,3,12.00,2026-01-07,paid,
+ORD-000005,SKU-1004,10,2.25,2026-01-08,cancelled,false
+ORD-000006,SKU-1002,4,5.50,2026-01-09,paid,true

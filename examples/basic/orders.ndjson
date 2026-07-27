@@ -1,0 +1,3 @@
+{"order_id":"ORD-000001","sku":"SKU-1001","quantity":2,"unit_price":19.99,"ordered_at":"2026-01-05","status":"paid","is_gift":false}
+{"order_id":"ORD-000002","sku":"SKU-1002","quantity":1,"unit_price":5.50,"ordered_at":"2026-01-05","status":"pending","is_gift":true}
+{"order_id":"ORD-000003","sku":"SKU-1001","quantity":5,"unit_price":19.99,"ordered_at":"2026-01-06","status":"shipped","is_gift":false}

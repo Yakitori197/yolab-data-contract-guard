@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Dependency tree is valid
+        run: npm ls --all
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Test with coverage
+        run: npm run test:coverage
+
+      - name: Build (CLI + Action bundle)
+        run: npm run build
+
+      - name: Pack (dry run)
+        run: npm pack --dry-run
+
+      - name: CLI smoke test (pass)
+        run: node lib/cli/index.js check examples/basic/orders.csv --contract examples/basic/orders.contract.yml
+
+      - name: Audit (full — blocks on any advisory)
+        run: npm audit
+
+      - name: Audit (production only)
+        run: npm audit --omit=dev
+
+  action-smoke:
+    name: Bundled Action smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Action smoke — passing data (must succeed)
+        uses: ./
+        with:
+          paths: examples/basic/orders.csv
+          contract: examples/basic/orders.contract.yml
+
+      - name: Action smoke — breaking data (expected to fail)
+        id: breaking
+        continue-on-error: true
+        uses: ./
+        with:
+          paths: examples/basic/orders-breaking.csv
+          contract: examples/basic/orders.contract.yml
+
+      - name: Assert the breaking scenario failed
+        if: steps.breaking.outcome != 'failure'
+        run: |
+          echo "Expected the breaking-data scenario to fail the step, but it did not."
+          exit 1

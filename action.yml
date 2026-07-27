@@ -1,0 +1,45 @@
+name: 'YoLab Data Contract Guard'
+description: 'Detect schema drift and breaking changes in CSV, JSON and NDJSON data files against a data contract. Runs locally in the runner — no token, no upload.'
+author: 'YoLab 軟體開發工作室'
+branding:
+  icon: 'shield'
+  color: 'green'
+inputs:
+  paths:
+    description: 'Glob(s) of data files to check, e.g. "data/**/*.csv".'
+    required: true
+  contract:
+    description: 'Path to the data contract YAML file.'
+    required: true
+  fail-on:
+    description: 'Exit policy: breaking | warning | never.'
+    required: false
+    default: 'breaking'
+  max-rows:
+    description: 'Maximum rows to scan per file (optional).'
+    required: false
+    default: ''
+  max-file-size:
+    description: 'Maximum input file size, e.g. 10mb (optional).'
+    required: false
+    default: ''
+  report-format:
+    description: 'Written report format: markdown | json | text.'
+    required: false
+    default: 'markdown'
+  allow-empty:
+    description: 'When true, a run that matches no files passes instead of failing.'
+    required: false
+    default: 'false'
+outputs:
+  status:
+    description: 'pass or fail.'
+  breaking-count:
+    description: 'Number of breaking findings.'
+  warning-count:
+    description: 'Number of warning findings.'
+  report-path:
+    description: 'Path to the written report file.'
+runs:
+  using: 'node24'
+  main: 'dist/index.cjs'

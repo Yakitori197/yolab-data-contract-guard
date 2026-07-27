@@ -1,0 +1,14 @@
+version: 1
+datasets:
+  - name: customers
+    path: data/customers.csv
+    format: csv
+    columns:
+      - name: id
+        type: integer
+  - name: products
+    path: data/products.csv
+    format: csv
+    columns:
+      - name: sku
+        type: string

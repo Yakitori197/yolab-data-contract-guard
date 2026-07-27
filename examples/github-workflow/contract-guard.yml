@@ -1,0 +1,27 @@
+# Example workflow: guard data contracts on every pull request.
+# Copy this into .github/workflows/ in your own repository.
+name: Data Contract Guard
+
+on:
+  pull_request:
+    paths:
+      - 'data/**'
+      - '.yolab/contracts.yml'
+
+# Least privilege: read-only, no token needed for the check itself.
+permissions:
+  contents: read
+
+jobs:
+  contract-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Check data contracts
+        uses: Yakitori197/yolab-data-contract-guard@v1
+        with:
+          paths: 'data/**/*.csv'
+          contract: '.yolab/contracts.yml'
+          fail-on: 'breaking'
+          report-format: 'markdown'
