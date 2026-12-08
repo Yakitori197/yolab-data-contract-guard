@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -56,5 +56,53 @@ describe('findDataFiles', () => {
     expect(await findDataFiles('data/none-*.csv', root)).toEqual([]);
     expect(await findDataFiles('!data/**', root)).toEqual([]);
     expect(await findDataFiles('# nothing here\n', root)).toEqual([]);
+  });
+
+  it('treats a # inside a line as part of the pattern, not a comment', async () => {
+    // Inline comments are not stripped; the documented examples keep comments on their own lines.
+    expect(parsePathsInput('!data/archive/**  # note', 'linux').exclude).toEqual(['data/archive/**  # note']);
+  });
+
+  it('resolves ./ and .. segments', async () => {
+    expect(rel(await findDataFiles('./data/a.csv', root))).toEqual(['data/a.csv']);
+    expect(rel(await findDataFiles('data/archive/../b.csv', root))).toEqual(['data/b.csv']);
+  });
+});
+
+describe('findDataFiles with symbolic links and unusual folder names', () => {
+  let root: string;
+  // Directory junctions need no extra privileges on Windows.
+  const linkDir = (target: string, path: string) => symlinkSync(target, path, process.platform === 'win32' ? 'junction' : 'dir');
+
+  beforeAll(() => {
+    root = mkdtempSync(join(tmpdir(), 'dcg-[raw] (2024)-'));
+    mkdirSync(join(root, 'data'), { recursive: true });
+    mkdirSync(join(root, 'elsewhere', 'deep'), { recursive: true });
+    writeFileSync(join(root, 'data', 'local.csv'), 'id\n1\n');
+    writeFileSync(join(root, 'elsewhere', 'deep', 'linked.csv'), 'id\n1\n');
+    linkDir(join(root, 'elsewhere'), join(root, 'data', 'linked'));
+    // A link back to an ancestor must not loop forever.
+    linkDir(join(root, 'data'), join(root, 'data', 'loop'));
+  });
+
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+  const rel = (files: string[]) => files.map((f) => f.slice(root.length + 1).replace(/\\/g, '/'));
+
+  it('descends into symlinked directories (no silent false green) and stops at cycles', async () => {
+    const files = rel(await findDataFiles('data/**/*.csv', root));
+    expect(files).toContain('data/local.csv');
+    expect(files).toContain('data/linked/deep/linked.csv');
+    expect(files.length).toBeLessThan(10);
+  });
+
+  it('matches folder names containing glob characters literally', async () => {
+    expect(rel(await findDataFiles('data/*.csv', root))).toEqual(['data/local.csv']);
+  });
+
+  it('applies exclusions to files reached through links', async () => {
+    const files = rel(await findDataFiles('data/**/*.csv\n!data/linked/**', root));
+    expect(files).toContain('data/local.csv');
+    expect(files.some((f) => f.startsWith('data/linked/'))).toBe(false);
   });
 });

@@ -24,7 +24,7 @@
 
 - **完整 `npm audit` 與 `npm audit --omit=dev` 皆為 0 個漏洞。**
 - 正式執行期（CLI）相依：`ajv`（MIT）、`papaparse`（MIT）、`yaml`（ISC）、`re2js`（MIT，線性時間 regex 引擎，零傳遞相依）。
-- 開發／打包用相依（`@actions/core`、esbuild、eslint、vitest 等）僅用於建置與 Action bundle，不會成為 CLI 使用者的執行期相依。以 npm `overrides` 將傳遞相依 `undici` 釘在已修補版本以維持稽核為 0；Action 的檔案比對使用 Node 內建 `fs.glob`。
+- 開發／打包用相依（`@actions/core`、esbuild、eslint、vitest 等）僅用於建置與 Action bundle，不會成為 CLI 使用者的執行期相依。以 npm `overrides` 將傳遞相依 `undici` 釘在已修補版本以維持稽核為 0；Action 的檔案比對直接使用已修補的 minimatch 11。
 
 ## 支援範圍 · Supported versions
 

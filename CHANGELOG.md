@@ -10,8 +10,9 @@
 
 - **Security**：`re2js` 2.8.6 → 2.8.8（GHSA-gg6h-894w-4m9c：lookbehind 比對的二次方時間 DoS）；`undici` override 提高到 `^7.30.1`；
   開發工具 `vitest`／`@vitest/coverage-v8` 4.1.12、`eslint` 10.16、`typescript-eslint` 8.75。完整與正式 `npm audit` 皆回到 0。
-- **Changed**：Action 的 `paths` 比對改用 Node 內建 `fs.glob`，移除 `@actions/glob` 與 `minimatch` override
-  （`@actions/glob@0.7.0` 與修補後的 minimatch 11 不相容）。`paths` 支援多行、`!` 排除與 `#` 註解；結果只含一般檔案並排序。
+- **Changed**：移除 `@actions/glob` 與 `minimatch` override（`@actions/glob@0.7.0` 與修補後的 minimatch 11 不相容），
+  改為直接以 minimatch 11 比對並自行走訪目錄：跟隨 symlink 且防循環（Node `fs.glob` 不進入 symlink 資料夾，會漏檔造成假綠燈），
+  工作目錄中的 glob 字元照字面比對。`paths` 支援多行、`!` 排除與獨立成行的 `#` 註解；結果只含一般檔案並排序。
   `*`／`**` 不比對 `.` 開頭的名稱，需明寫。
 - **Docs**：README 快速開始改為從乾淨 clone 可逐行執行的流程；Action 範例改用 `@main` 並註明尚無 `v1` tag；
   區分 CLI 執行（Node ≥ 22.0.0）與開發工具（22.13+／24+）需求；補上 CI 與授權 badge。

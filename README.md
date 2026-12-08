@@ -177,7 +177,7 @@ src/
 ```
 
 - **執行期相依**：`ajv`（contract schema 驗證）、`papaparse`（CSV 串流）、`yaml`（contract 解析）、`re2js`（pattern 的線性時間 RE2 引擎，杜絕 ReDoS）。
-- Action 以 esbuild 打包成單一 `dist/index.cjs`（node24 runtime，含 `@actions/core`、`re2js`）；`paths` 比對使用 Node 內建 `fs.glob`。
+- Action 以 esbuild 打包成單一 `dist/index.cjs`（node24 runtime，含 `@actions/core`、`re2js`）、`minimatch`；`paths` 比對會跟隨 symlink。
 - **完整 `npm audit` 與 `npm audit --omit=dev` 皆為 0 個漏洞**（2026-12-08 驗證；CI 每次執行都會重新檢查）。
 
 完整架構、相依、發布路徑說明見 [docs/architecture.md](docs/architecture.md) 與 [docs/dependencies.md](docs/dependencies.md)。

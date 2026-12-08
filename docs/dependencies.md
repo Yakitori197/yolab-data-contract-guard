@@ -27,6 +27,7 @@
 | 套件 | 用途 | 執行期／建置期 | 進 Action bundle |
 | --- | --- | --- | --- |
 | `@actions/core` | Action 的 inputs／outputs／annotation／Step Summary。 | 執行期（僅 Action） | **是**（打包） |
+| `minimatch`（BlueOak-1.0.0） | Action 依 `paths` 比對資料檔（自行走訪目錄並跟隨 symlink）。 | 執行期（僅 Action） | **是**（打包） |
 | `esbuild` | 打包 Action 成單一 `dist/index.cjs`。 | 建置期 | 否 |
 | `typescript` | `tsc` 型別檢查與編譯 `src/`→`lib/`。 | 建置期 | 否 |
 | `typescript-eslint`、`eslint`、`@eslint/js`、`globals` | Lint 與邊界規則。 | 建置期 | 否 |
@@ -45,8 +46,8 @@
 | --- | --- |
 | `undici: ^7.30.1` | 對齊 `@actions/core` 經 `@actions/http-client` 間接帶入的 `undici`，並要求已修補版本，維持 audit 為 0。 |
 
-> 2026-12-08 起不再需要 `minimatch` override：Action 的 `paths` 比對改用 Node 內建 `fs.glob`，
-> 移除了 `@actions/glob`。原因是 `@actions/glob@0.7.0`（當時最新版）仍呼叫 `Minimatch#matchOne()`，
+> 2026-12-08 起不再需要 `minimatch` override：移除了 `@actions/glob`，改為直接使用 minimatch 11 並自行走訪目錄
+>（Node 內建 `fs.glob` 不會進入 symlink 資料夾，會漏檔，因此不採用）。原因是 `@actions/glob@0.7.0`（當時最新版）仍呼叫 `Minimatch#matchOne()`，
 > 而修補 GHSA-g3hv-75wg-m249／GHSA-c859-jr93-m5j4 的 minimatch 11 已移除該方法；強制升級會讓
 > 「沒有比對到檔案」的情境崩潰（現有測試可重現）。ESLint 工具鏈則已原生使用 minimatch 11。
 
