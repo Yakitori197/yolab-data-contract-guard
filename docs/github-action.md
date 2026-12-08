@@ -15,7 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - uses: Yakitori197/yolab-data-contract-guard@v1
+      # 尚未建立 v1 tag；正式使用請把 main 換成完整 commit SHA 以固定版本
+      - uses: Yakitori197/yolab-data-contract-guard@main
         with:
           paths: "data/**/*.csv"
           contract: ".yolab/contracts.yml"
@@ -29,13 +30,31 @@ jobs:
 
 | Input | 必填 | 預設 | 說明 |
 | --- | --- | --- | --- |
-| `paths` | 是 | — | 要檢查的資料檔 glob（可多個）。 |
+| `paths` | 是 | — | 要檢查的資料檔 glob；可多行，規則見下方〈`paths` 寫法〉。 |
 | `contract` | 是 | — | contract YAML 路徑。 |
 | `fail-on` | 否 | `breaking` | `breaking`\|`warning`\|`never`。 |
 | `max-rows` | 否 | （無上限覆寫） | 每檔掃描列數上限。 |
 | `max-file-size` | 否 | （預設 50MB） | 檔案大小上限（例如 `10mb`）。 |
 | `report-format` | 否 | `markdown` | 寫出的報告格式：`markdown`\|`json`\|`text`（無效值會直接失敗）。 |
 | `allow-empty` | 否 | `false` | 為 `true` 時，未比對到任何檔案視為通過；預設 `false` 會失敗。 |
+
+## `paths` 寫法
+
+使用 Node 內建 `fs.glob`（Action 固定在 node24 執行）：
+
+```yaml
+paths: |
+  # 每行一個 glob；空行與 # 開頭的行會略過
+  data/**/*.csv
+  data/**/*.ndjson
+  !data/archive/**        # ! 開頭表示排除
+```
+
+- 相對路徑以 workspace（`actions/checkout` 取出的位置）為基準。
+- 只回傳一般檔案（會跟隨 symlink）；目錄與失效連結會略過。結果去重並排序，同一份資料每次順序相同。
+- `*`、`**` **不會**比對 `.` 開頭的檔名或資料夾；需要時請明寫，例如 `.data/*.csv`。
+- Windows runner 上 `\` 視為路徑分隔；其他平台上 `\` 是跳脫字元，請一律使用 `/`。
+- 沒有比對到任何檔案時預設會失敗（見下方 `allow-empty`）。
 
 ## Outputs
 

@@ -12,8 +12,8 @@ CLI 與 Action 只是薄薄的 adapter，把「輸入從哪來、結果往哪去
 ```
                      ┌────────────── adapters (I/O 邊界) ──────────────┐
   資料檔 (fs)         │  CLI (src/cli)            Action (src/action)   │
-  contract (fs) ─────▶│  · util.parseArgs         · @actions/core/glob │
-                     │  · stdout/stderr          · annotations/summary │
+  contract (fs) ─────▶│  · util.parseArgs         · @actions/core      │
+                     │  · stdout/stderr          · fs.glob／summary    │
                      └───────────────────┬─────────────────────────────┘
                                          │ 注入 limits / timestamp / 已讀路徑
                                          ▼
@@ -44,7 +44,7 @@ CLI 與 Action 只是薄薄的 adapter，把「輸入從哪來、結果往哪去
 | `src/core/**` | 純函式運算、丟出 `GuardError` 子類 | 讀寫檔案、讀 `process`／env、`console`、認識 GitHub |
 | `src/io/**` | 讀檔、串流、解析限制輸入 | 認識 CLI 旗標或 GitHub context |
 | `src/cli/**` | 解析 argv、寫 stdout／stderr、決定 exit code | 放業務邏輯（只呼叫 core） |
-| `src/action/**` | 讀 Action inputs、glob、annotation、Step Summary、outputs | 放業務邏輯（只呼叫 core） |
+| `src/action/**` | 讀 Action inputs、以 `fs.glob` 找資料檔、annotation、Step Summary、outputs | 放業務邏輯（只呼叫 core） |
 
 ESLint 以 `no-console`／`no-restricted-globals`（`process`）等規則在 `src/core`、`src/shared`
 強制上述邊界（見 [開發指南](./development.md)）。
@@ -66,7 +66,7 @@ ESLint 以 `no-console`／`no-restricted-globals`（`process`）等規則在 `sr
 | [`src/core/analyze.ts`](../src/core/analyze.ts) | 三個指令（check／diff／init）的純編排，注入 timestamp。 |
 | [`src/io/`](../src/io) | `source`（開檔＋格式偵測）、`limitsInput`（解析 `--max-*`）。 |
 | [`src/cli/`](../src/cli) | `args`（parseArgs）、`run`（命令分派）、`meta`（版本／說明）、`index`（bin 進入點）。 |
-| [`src/action/`](../src/action) | `run`（Action 主流程：glob→比對 dataset→分析→annotation／summary／outputs）、`index`（bundle 進入點）。 |
+| [`src/action/`](../src/action) | `run`（Action 主流程：glob→比對 dataset→分析→annotation／summary／outputs）、`findFiles`（解析多行 `paths` 並以 `fs.glob` 找檔）、`index`（bundle 進入點）。 |
 | [`src/index.ts`](../src/index.ts) | 套件 library 匯出（`exports` 對應 `lib/index.js`）。 |
 
 ## check / diff / init 的流程差異

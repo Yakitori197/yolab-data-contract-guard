@@ -3,7 +3,7 @@
 回到 [文件中心](./README.md)。相關：[Contract 格式](./contract-format.md)、[Findings 與報告](./findings-and-reports.md)、[限制與效能](./limits-and-performance.md)。
 
 指令：`yolab-data-contract <command> [options]`
-（套件名為 `yolab-data-contract-guard`；`npx yolab-data-contract-guard …` 亦可。）
+（套件名為 `yolab-data-contract-guard`。尚未發布到 npm 前，請在 clone 目錄 `npm run build` 後以 `node lib/cli/index.js …` 執行，或 `npm pack` 後安裝產生的 `.tgz`；見 [README 快速開始](../README.md#快速開始--quick-start)。）
 
 ## 指令 · Commands
 

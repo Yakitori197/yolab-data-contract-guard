@@ -52,9 +52,16 @@
 
 ## CI matrix 與 CodeQL
 
-- [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)：於 Node／OS matrix 上跑 lint、typecheck、test、coverage、build、
-  `npm ls --all`、pack；並以 `uses: ./` 執行**真正打包的 Action**做 pass／breaking smoke（breaking 以 `continue-on-error`
-  搭配斷言 `outcome == failure`，確保 Action 真的會失敗而非假綠燈）。
+- [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) 有三組 job：
+  - **verify**（Ubuntu／Windows，Node 22）：`npm ls --all`、lint、typecheck、test + coverage、build、pack dry run、CLI smoke、兩種 audit。
+    Ubuntu 另外檢查**已提交的 `dist/` 與乾淨重建結果完全一致**，避免原始碼與 Action bundle 脫節。
+  - **package-smoke**（Ubuntu／Windows × Node 22.0.0／24）：執行
+    [`scripts/smoke-packed-cli.mjs`](../scripts/smoke-packed-cli.mjs)——實際 `npm pack`、把 `.tgz` 安裝到隔離專案、
+    透過安裝後的 `yolab-data-contract` 指令驗證 exit code 0／1／2、JSON 輸出，以及合成敏感標記與絕對路徑不出現在任何輸出。
+    22.0.0 是 `engines` 宣告的最低版本。
+  - **action-smoke**（Ubuntu／Windows）：**不重建**，直接以 `uses: ./` 執行已提交的 `dist/index.cjs`，涵蓋通過、breaking、
+    合成敏感資料（報告不得含原始值）、多行 `paths` 含排除、無比對失敗與 `allow-empty`，並斷言 outputs。預期失敗的步驟以
+    `continue-on-error` 搭配 `outcome == failure` 斷言，確保 Action 真的會失敗而非假綠燈。
 - [`.github/workflows/codeql.yml`](../.github/workflows/codeql.yml)：CodeQL 靜態分析。
 
 ## 文件連結檢查

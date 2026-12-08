@@ -14,11 +14,14 @@ npm run typecheck
 npm run test:coverage
 npm run build          # 產生 lib/（CLI）與 dist/index.cjs（Action bundle）
 npm pack --dry-run     # 確認只包含必要公開檔案
+node scripts/smoke-packed-cli.mjs   # 實際安裝 .tgz 並執行安裝後的指令
+git status --porcelain -- dist/     # 必須為空：已提交的 bundle 與重建結果一致
 npm audit
 npm audit --omit=dev
 ```
 
-- 確認 `dist/index.cjs` 為最新（Action 使用者透過 `uses:` 取得的是版本控制中的 bundle）。
+- 確認 `dist/index.cjs` 為最新（Action 使用者透過 `uses:` 取得的是版本控制中的 bundle）；CI 的 verify job 會在 Ubuntu 上自動比對。
+- 建立 tag 前，README、docs/github-action.md 與 examples/ 中的 `@main` 改為對應版本（例如 `@v1`）。
 - 確認 `CHANGELOG.md` 已從 `Unreleased` 整理出對應版本。
 - 確認 Marketplace 名稱（`action.yml` 的 `name`）在 GitHub Marketplace 上唯一。
 

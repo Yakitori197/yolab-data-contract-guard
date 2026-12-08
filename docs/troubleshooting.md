@@ -22,6 +22,7 @@
 
 - 若 `paths` 沒比對到任何檔案，**預設（`allow-empty:false`）會失敗**並產生 `action.noFilesMatched`（breaking、exit 1）。
 - 這通常代表 `paths` glob 寫錯、或 `actions/checkout` 尚未取出檔案。先確認 glob 與 checkout 步驟。
+- `*`、`**` 不會比對 `.` 開頭的檔名或資料夾；若資料放在 `.data/` 之類的位置，請在 pattern 中明寫。寫法細節見 [GitHub Action](./github-action.md) 的〈`paths` 寫法〉。
 - 若「沒有檔案」對你是可接受的，設 `allow-empty: true` 讓它通過。見 [GitHub Action](./github-action.md)。
 
 ## Dataset 對應（多 dataset）

@@ -4,7 +4,10 @@
 
 ## 前置需求 · Prerequisites
 
-- **Node.js ≥ 22**（見 [`package.json`](../package.json) 的 `engines`；Action runtime 為 node24）。
+- **Node.js**：
+  - 開發、測試與 lint：**22.13 以上的 22.x，或 24 以上**（ESLint 10 的需求；CI 使用 Node 22 最新版）。
+  - CLI 執行：**≥ 22.0.0**（[`package.json`](../package.json) 的 `engines`；CI 以 Node 22.0.0 與 24 驗證打包後的 CLI）。
+  - Action：node24（由 GitHub runner 提供）。
 - **npm**（隨 Node 附帶；本專案以 `package-lock.json` 鎖定相依）。
 - 不需要任何全域工具；所有指令都走本地 devDependencies。
 
@@ -29,6 +32,7 @@ npm install   # 會依 package.json 解析
 | `npm run build:lib` | `tsc -p tsconfig.build.json`：由 `src/` 產生 `lib/`（`.js` + `.d.ts`）。 |
 | `npm run build:action` | `node scripts/build-action.mjs`：esbuild 打包 Action → `dist/index.cjs`。 |
 | `npm pack --dry-run` | 檢視會發布到 npm 的檔案（`files` 白名單：`lib`、`schemas`、`README.md`、`LICENSE`）。 |
+| `node scripts/smoke-packed-cli.mjs` | 需先 `npm run build`。實際 `npm pack`、安裝到暫存專案，透過安裝後的指令驗證 exit code 與隱私輸出；`--keep` 保留暫存目錄以便檢查。 |
 
 發布相關步驟另見 [發布流程](./release-process.md)。
 

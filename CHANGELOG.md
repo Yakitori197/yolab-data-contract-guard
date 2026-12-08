@@ -6,6 +6,18 @@
 
 > 尚未發布正式版本（未 tag，未發布 npm，未上架 Marketplace）。以下為目前 `main` 上已完成的內容。
 
+### 2026-12-08 交付驗證與相依安全更新
+
+- **Security**：`re2js` 2.8.6 → 2.8.8（GHSA-gg6h-894w-4m9c：lookbehind 比對的二次方時間 DoS）；`undici` override 提高到 `^7.30.1`；
+  開發工具 `vitest`／`@vitest/coverage-v8` 4.1.12、`eslint` 10.16、`typescript-eslint` 8.75。完整與正式 `npm audit` 皆回到 0。
+- **Changed**：Action 的 `paths` 比對改用 Node 內建 `fs.glob`，移除 `@actions/glob` 與 `minimatch` override
+  （`@actions/glob@0.7.0` 與修補後的 minimatch 11 不相容）。`paths` 支援多行、`!` 排除與 `#` 註解；結果只含一般檔案並排序。
+  `*`／`**` 不比對 `.` 開頭的名稱，需明寫。
+- **Docs**：README 快速開始改為從乾淨 clone 可逐行執行的流程；Action 範例改用 `@main` 並註明尚無 `v1` tag；
+  區分 CLI 執行（Node ≥ 22.0.0）與開發工具（22.13+／24+）需求；補上 CI 與授權 badge。
+- **CI**：新增 package-smoke（實際安裝 `.tgz`，Ubuntu／Windows × Node 22.0.0／24）；action-smoke 改為不重建、直接測試已提交的
+  bundle，並涵蓋敏感資料、多行 `paths` 與空比對；verify 在 Ubuntu 檢查 `dist/` 與重建結果一致；新增 `workflow_dispatch`。
+
 ### Added
 - CLI（`yolab-data-contract`）：`init`、`check`、`diff`、`version`、`help`。
 - Schema inference：CSV（串流）、JSON array、NDJSON（逐行）。
