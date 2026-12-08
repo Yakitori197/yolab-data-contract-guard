@@ -2,7 +2,7 @@
 
 回到 [文件中心](./README.md)。
 
-本專案刻意維持**極少的執行期相依**，且 **完整 `npm audit` 與 `npm audit --omit=dev` 皆為 0 個漏洞**。
+本專案刻意維持**極少的執行期相依**，且 **完整 `npm audit` 與 `npm audit --omit=dev` 皆為 0 個漏洞**（2026-12-08 驗證；CI 每次執行都會重新檢查，有任何公告即失敗）。
 權威來源為 [`package.json`](../package.json) 與 [`package-lock.json`](../package-lock.json)；本文件補充「為什麼、用在哪、是否進發布產物」。
 
 ## 執行期相依 · Production dependencies
@@ -15,7 +15,7 @@
 | `ajv` | MIT | 以 JSON Schema 2020-12 驗證 contract 本身（`Ajv2020`）。 | 是 | 是 |
 | `papaparse` | MIT | CSV **串流**解析（`NODE_STREAM_INPUT`），逐列送入 scanner。 | 是 | 是 |
 | `yaml` | ISC | 解析 contract YAML，並提供錯誤的行列位置。 | 是 | 是 |
-| `re2js` | MIT | contract `pattern` 的**線性時間**比對引擎（Google RE2 純 JS 移植）；杜絕 ReDoS。**零傳遞相依**。 | 是 | 是 |
+| `re2js` | MIT | contract `pattern` 的**線性時間**比對引擎（Google RE2 純 JS 移植）；杜絕 ReDoS。**零傳遞相依**。以精確版本釘選（目前 `2.8.8`，已含 GHSA-gg6h-894w-4m9c 的修補）。 | 是 | 是 |
 
 > `re2js` 為純 JavaScript（無 native addon），因此能與 CLI 相同地被打包進 Action bundle——
 > 這是選它而非 native `re2` 的關鍵原因。詳見 [安全模型](./security-model.md) 的 ReDoS 段落。
@@ -27,7 +27,7 @@
 | 套件 | 用途 | 執行期／建置期 | 進 Action bundle |
 | --- | --- | --- | --- |
 | `@actions/core` | Action 的 inputs／outputs／annotation／Step Summary。 | 執行期（僅 Action） | **是**（打包） |
-| `@actions/glob` | Action 依 `paths` glob 出資料檔。 | 執行期（僅 Action） | **是**（打包） |
+| `minimatch`（BlueOak-1.0.0） | Action 依 `paths` 比對資料檔（自行走訪目錄並跟隨 symlink）。 | 執行期（僅 Action） | **是**（打包） |
 | `esbuild` | 打包 Action 成單一 `dist/index.cjs`。 | 建置期 | 否 |
 | `typescript` | `tsc` 型別檢查與編譯 `src/`→`lib/`。 | 建置期 | 否 |
 | `typescript-eslint`、`eslint`、`@eslint/js`、`globals` | Lint 與邊界規則。 | 建置期 | 否 |
@@ -44,8 +44,12 @@
 
 | override | 原因 |
 | --- | --- |
-| `undici: ^7` | 對齊被 `@actions/*` 間接帶入的 `undici`，維持 audit 為 0。 |
-| `minimatch: ^10` | 對齊 `@actions/glob` 間接帶入的 `minimatch`，維持相依樹一致並通過 `npm ls --all`。 |
+| `undici: ^7.30.1` | 對齊 `@actions/core` 經 `@actions/http-client` 間接帶入的 `undici`，並要求已修補版本，維持 audit 為 0。 |
+
+> 2026-12-08 起不再需要 `minimatch` override：移除了 `@actions/glob`，改為直接使用 minimatch 11 並自行走訪目錄
+>（Node 內建 `fs.glob` 不會進入 symlink 資料夾，會漏檔，因此不採用）。原因是 `@actions/glob@0.7.0`（當時最新版）仍呼叫 `Minimatch#matchOne()`，
+> 而修補 GHSA-g3hv-75wg-m249／GHSA-c859-jr93-m5j4 的 minimatch 11 已移除該方法；強制升級會讓
+> 「沒有比對到檔案」的情境崩潰（現有測試可重現）。ESLint 工具鏈則已原生使用 minimatch 11。
 
 ## Lockfile、稽核、升級與授權政策
 

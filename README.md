@@ -6,32 +6,55 @@
 **全程在本機或 GitHub Actions runner 內執行：不上傳資料、不呼叫外部 API、不需要 GitHub Token，日誌與報告也不會輸出原始資料值。**
 Everything runs locally / in the runner: no data upload, no external calls, no token, and reports never contain raw values.
 
-<!-- Badge placeholders — fill in once CI / release are set up:
-[![CI](https://github.com/Yakitori197/yolab-data-contract-guard/actions/workflows/ci.yml/badge.svg)](…)
+[![CI](https://github.com/Yakitori197/yolab-data-contract-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/Yakitori197/yolab-data-contract-guard/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
--->
 
 由 [YoLab 軟體開發工作室](https://yakitori197.github.io/YoLab/) 製作與維護 · MIT License
 
-> ℹ️ 專案狀態：開發中，**尚未發布到 npm，也尚未上架 GitHub Marketplace**。下方指令示範最終使用方式。
+> ℹ️ 專案狀態：開發中。**尚未發布到 npm、尚未建立 `v1` tag，也尚未上架 GitHub Marketplace**。
+> 以下指令都以「從原始碼使用」為準，可從乾淨 clone 逐行照抄執行。
 
 ---
 
-## 30 秒快速開始 · Quick start
+## 快速開始 · Quick start
+
+需求：Node.js ≥ 22.0.0（CLI 執行）；Git。
 
 ```bash
-# 1) 由現有資料推論出一份初始 contract（不含任何原始資料值）
-npx yolab-data-contract init data/orders.csv > contracts/orders.yml
+git clone https://github.com/Yakitori197/yolab-data-contract-guard.git
+cd yolab-data-contract-guard
+npm ci
+npm run build
 
-# 2) 檢查目前資料是否仍符合 contract（有 breaking change 就以 exit code 1 失敗）
-npx yolab-data-contract check data/orders.csv --contract contracts/orders.yml
+# 1) 檢查附帶的合規範例資料（exit code 0）
+node lib/cli/index.js check examples/basic/orders.csv --contract examples/basic/orders.contract.yml
 
-# 3) 比較兩份資料的 schema 差異
-npx yolab-data-contract diff baseline/orders.csv current/orders.csv --input-format csv
+# 2) 檢查含 breaking change 的範例（exit code 1：額外欄位、pattern、唯一性、範圍、allowedValues 違反）
+node lib/cli/index.js check examples/basic/orders-breaking.csv --contract examples/basic/orders.contract.yml
+
+# 3) 比較兩份資料的 schema 差異（新增欄位為 info、空值比例變化為 warning）
+node lib/cli/index.js diff examples/basic/orders.csv examples/basic/orders-breaking.csv
+
+# 4) 由資料推論初始 contract（只含 schema，不含任何原始資料值）
+node lib/cli/index.js init examples/basic/orders.csv
 ```
 
-> 套件名稱為 `yolab-data-contract-guard`，CLI 指令為 `yolab-data-contract`。
-> 全域安裝後（`npm i -g yolab-data-contract-guard`）即可直接使用 `yolab-data-contract`。
+換成自己的資料時，把路徑改成你的檔案即可，例如
+`node lib/cli/index.js init data/orders.csv --out contracts/orders.yml`。
+
+### 在任何目錄使用 `yolab-data-contract` 指令
+
+套件名稱為 `yolab-data-contract-guard`，CLI 指令為 `yolab-data-contract`。在尚未發布到 npm 前，
+可在 clone 目錄打包後安裝（CI 每次都以同樣方式驗證安裝後的指令）：
+
+```bash
+npm pack                                          # 產生 yolab-data-contract-guard-<version>.tgz
+npm install -g ./yolab-data-contract-guard-0.1.0.tgz
+yolab-data-contract check data/orders.csv --contract contracts/orders.yml
+```
+
+發布到 npm 後，才可改用 `npm i -g yolab-data-contract-guard` 或
+`npx --package=yolab-data-contract-guard yolab-data-contract …`。
 
 ## GitHub Action
 
@@ -43,12 +66,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - uses: Yakitori197/yolab-data-contract-guard@v1
+      # 尚未建立 v1 tag；正式使用請把 main 換成完整 commit SHA 以固定版本
+      - uses: Yakitori197/yolab-data-contract-guard@main
         with:
-          paths: "data/**/*.csv"
+          paths: |
+            data/**/*.csv
+            !data/archive/**
           contract: ".yolab/contracts.yml"
           fail-on: "breaking"
 ```
+
+`paths` 可寫多行：每行一個 glob，`!` 開頭為排除，`#` 開頭為註解。Action 直接執行 repo 中已提交的
+`dist/index.cjs`；CI 會確認它與原始碼重建結果完全一致，並以未重建的 bundle 實跑成功／失敗情境。
 
 Action 會寫入 Step Summary、產生 error/warning/notice annotation，並輸出 `status`、
 `breaking-count`、`warning-count`、`report-path`。詳見 [docs/github-action.md](docs/github-action.md)。
@@ -109,7 +138,13 @@ BREAKING  type.incompatible   orders/quantity    型別由 integer 變為 mixed�
 
 ## 安裝與開發 · Development
 
-需求：Node.js ≥ 22。
+需求：
+
+| 用途 | Node.js 版本 | 驗證方式 |
+| --- | --- | --- |
+| CLI 執行 | ≥ 22.0.0（`engines`） | CI 在 Node 22.0.0 與 24 上安裝打包後的 `.tgz` 並執行指令 |
+| 開發／測試／lint | 22.13 以上的 22.x，或 24 以上 | ESLint 10 的需求；CI 使用 Node 22 最新版 |
+| GitHub Action | node24（由 runner 提供） | `action.yml` 的 `runs.using` |
 
 ```bash
 npm ci
@@ -119,6 +154,7 @@ npm test              # Vitest
 npm run test:coverage # 覆蓋率（核心模組目標 ≥ 90%）
 npm run build         # 編譯 CLI 到 lib/、打包 Action 到 dist/
 npm pack --dry-run    # 檢視發布內容
+node scripts/smoke-packed-cli.mjs   # 實際打包、安裝到隔離目錄，驗證 bin、exit code 與隱私輸出
 ```
 
 ## 技術架構 · Architecture
@@ -141,8 +177,8 @@ src/
 ```
 
 - **執行期相依**：`ajv`（contract schema 驗證）、`papaparse`（CSV 串流）、`yaml`（contract 解析）、`re2js`（pattern 的線性時間 RE2 引擎，杜絕 ReDoS）。
-- Action 以 esbuild 打包成單一 `dist/index.cjs`（node24 runtime，含 `@actions/core`、`@actions/glob`、`re2js`）。
-- **完整 `npm audit` 與 `npm audit --omit=dev` 皆為 0 個漏洞。**
+- Action 以 esbuild 打包成單一 `dist/index.cjs`（node24 runtime，含 `@actions/core`、`re2js`）、`minimatch`；`paths` 比對會跟隨 symlink。
+- **完整 `npm audit` 與 `npm audit --omit=dev` 皆為 0 個漏洞**（2026-12-08 驗證；CI 每次執行都會重新檢查）。
 
 完整架構、相依、發布路徑說明見 [docs/architecture.md](docs/architecture.md) 與 [docs/dependencies.md](docs/dependencies.md)。
 

@@ -19,7 +19,8 @@ jobs:
       - uses: actions/checkout@v6
 
       - name: Check data contracts
-        uses: Yakitori197/yolab-data-contract-guard@v1
+        # No v1 tag exists yet. Pin to a full commit SHA instead of main for reproducible runs.
+        uses: Yakitori197/yolab-data-contract-guard@main
         with:
           paths: 'data/**/*.csv'
           contract: '.yolab/contracts.yml'

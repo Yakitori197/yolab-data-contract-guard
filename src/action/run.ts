@@ -10,7 +10,6 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import * as core from '@actions/core';
-import * as glob from '@actions/glob';
 
 import {
   analyzeCheck,
@@ -34,6 +33,7 @@ import {
 } from '../core/index.js';
 import { resolveLimits } from '../io/limitsInput.js';
 import { detectFormat, openDataSource, readContractText } from '../io/source.js';
+import { findDataFiles } from './findFiles.js';
 
 export type ReportFormat = 'text' | 'markdown' | 'json';
 
@@ -141,8 +141,7 @@ export async function runAction(): Promise<void> {
     const workspace = process.env.GITHUB_WORKSPACE;
 
     const contract = parseContract(await readContractText(contractPath), basename(contractPath));
-    const globber = await glob.create(paths, { matchDirectories: false });
-    const files = await globber.glob();
+    const files = await findDataFiles(paths);
 
     if (files.length === 0) {
       if (allowEmpty) {
