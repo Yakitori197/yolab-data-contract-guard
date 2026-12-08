@@ -5,6 +5,7 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -43,6 +44,15 @@ jobs:
       - name: Build (CLI + Action bundle)
         run: npm run build
 
+      # Action users run the dist/ that is committed, not one CI rebuilt. Fail if
+      # a clean rebuild differs, so source and bundle can never drift apart.
+      # (Linux only: Windows checkouts may rewrite line endings.)
+      - name: Committed Action bundle matches a clean rebuild
+        if: runner.os == 'Linux'
+        run: |
+          git diff --stat --exit-code -- dist/
+          test -z "$(git status --porcelain -- dist/)"
+
       - name: Pack (dry run)
         run: npm pack --dry-run
 
@@ -55,37 +65,150 @@ jobs:
       - name: Audit (production only)
         run: npm audit --omit=dev
 
-  action-smoke:
-    name: Bundled Action smoke
-    runs-on: ubuntu-latest
+  package-smoke:
+    name: Packed CLI (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        # 22.0.0 is the declared engines minimum for the CLI; 24 is current LTS.
+        node: ['22.0.0', '24']
     steps:
       - uses: actions/checkout@v6
 
-      - name: Setup Node.js
+      - name: Setup Node.js 24 (build toolchain)
         uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - run: npm ci
-      - run: npm run build
+      - run: npm run build:lib
 
-      - name: Action smoke — passing data (must succeed)
+      - name: Setup Node.js ${{ matrix.node }} (runtime under test)
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Pack, install the .tgz into a clean project, run the installed bin
+        run: node scripts/smoke-packed-cli.mjs
+
+  action-smoke:
+    name: Committed Action bundle (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Deliberately no npm ci / build: this exercises dist/index.cjs exactly as
+      # a user's `uses:` would fetch it from the repository.
+      - uses: actions/checkout@v6
+
+      - name: Passing data
+        id: pass
         uses: ./
         with:
           paths: examples/basic/orders.csv
           contract: examples/basic/orders.contract.yml
 
-      - name: Action smoke — breaking data (expected to fail)
+      - name: Assert passing outputs
+        env:
+          STATUS: ${{ steps.pass.outputs.status }}
+          BREAKING: ${{ steps.pass.outputs.breaking-count }}
+          REPORT: ${{ steps.pass.outputs.report-path }}
+        run: |
+          test "$STATUS" = pass
+          test "$BREAKING" = 0
+          test -s "$REPORT"
+
+      - name: Breaking data (expected to fail)
         id: breaking
         continue-on-error: true
         uses: ./
         with:
           paths: examples/basic/orders-breaking.csv
           contract: examples/basic/orders.contract.yml
+          report-format: json
 
-      - name: Assert the breaking scenario failed
-        if: steps.breaking.outcome != 'failure'
+      - name: Assert breaking outputs
+        env:
+          OUTCOME: ${{ steps.breaking.outcome }}
+          STATUS: ${{ steps.breaking.outputs.status }}
+          BREAKING: ${{ steps.breaking.outputs.breaking-count }}
+          REPORT: ${{ steps.breaking.outputs.report-path }}
         run: |
-          echo "Expected the breaking-data scenario to fail the step, but it did not."
-          exit 1
+          test "$OUTCOME" = failure
+          test "$STATUS" = fail
+          test "$BREAKING" -gt 0
+          node -e "const r=JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')); if (r.summary.breaking < 1) process.exit(1)" "$REPORT"
+
+      - name: Create synthetic sensitive data
+        run: |
+          printf '%s\n' \
+            'order_id,sku,quantity,unit_price,ordered_at,status,is_gift' \
+            'SYNTHETIC-SECRET-MARKER-ID,SKU-SYNTHETIC-SECRET-MARKER,2,19.99,2026-01-05,SYNTHETIC-SECRET-MARKER-STATUS,false' \
+            > examples/basic/orders-sensitive.csv
+
+      - name: Sensitive data (expected to fail)
+        id: sensitive
+        continue-on-error: true
+        uses: ./
+        with:
+          paths: examples/basic/orders-sensitive.csv
+          contract: examples/basic/orders.contract.yml
+
+      - name: Assert the report never contains raw values
+        env:
+          OUTCOME: ${{ steps.sensitive.outcome }}
+          REPORT: ${{ steps.sensitive.outputs.report-path }}
+        run: |
+          test "$OUTCOME" = failure
+          test -s "$REPORT"
+          if grep -q SYNTHETIC-SECRET-MARKER "$REPORT"; then
+            echo "The report leaked a raw data value."
+            exit 1
+          fi
+
+      - name: Multi-line paths with an exclusion
+        id: multi
+        uses: ./
+        with:
+          paths: |
+            # every example CSV except the ones that are meant to fail
+            examples/basic/*.csv
+            !examples/basic/orders-breaking.csv
+            !examples/basic/orders-sensitive.csv
+          contract: examples/basic/orders.contract.yml
+
+      - name: No matching files (expected to fail)
+        id: nomatch
+        continue-on-error: true
+        uses: ./
+        with:
+          paths: examples/basic/none-here-*.csv
+          contract: examples/basic/orders.contract.yml
+
+      - name: No matching files with allow-empty
+        id: allowempty
+        uses: ./
+        with:
+          paths: examples/basic/none-here-*.csv
+          contract: examples/basic/orders.contract.yml
+          allow-empty: 'true'
+
+      - name: Assert multi-line and empty-match outcomes
+        env:
+          MULTI: ${{ steps.multi.outputs.status }}
+          NOMATCH_OUTCOME: ${{ steps.nomatch.outcome }}
+          NOMATCH_BREAKING: ${{ steps.nomatch.outputs.breaking-count }}
+          ALLOWEMPTY: ${{ steps.allowempty.outputs.status }}
+        run: |
+          test "$MULTI" = pass
+          test "$NOMATCH_OUTCOME" = failure
+          test "$NOMATCH_BREAKING" = 1
+          test "$ALLOWEMPTY" = pass
